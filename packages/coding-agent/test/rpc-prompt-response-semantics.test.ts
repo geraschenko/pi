@@ -141,7 +141,7 @@ async function createRuntimeHost(options: {
 		switchSession: vi.fn(async () => ({ cancelled: true })),
 		fork: vi.fn(async () => ({ cancelled: true, selectedText: "" })),
 		dispose: vi.fn(async () => {}),
-		setRebindSession: vi.fn(),
+		addRebindSessionListener: vi.fn(() => () => {}),
 	} as unknown as AgentSessionRuntime;
 
 	return {

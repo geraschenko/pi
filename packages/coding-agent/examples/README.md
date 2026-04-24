@@ -28,6 +28,10 @@ Example extensions demonstrating:
 - External integrations (SSH, file watchers, system theme sync)
 - Custom providers (Anthropic with custom streaming, GitLab Duo)
 
+## Standalone examples
+
+- [rpc-socket-tee.ts](rpc-socket-tee.ts) - connect to `pi --rpc-socket`, print all records, and inject a steer when a user message contains `chilidog`
+
 ## Documentation
 
 - [SDK Examples](sdk/README.md)
