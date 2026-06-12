@@ -273,7 +273,8 @@ export function createReadToolDefinition(
 							let content: (TextContent | ImageContent)[];
 							let details: ReadToolDetails | undefined;
 							if (mimeType) {
-								// Read image as binary.
+								// Read image as binary. The mime type is already classified via the
+								// pluggable operations, so pass it through to skip the byte sniff.
 								const buffer = await ops.readFile(absolutePath);
 								const processed = await processImage(buffer, mimeType, {
 									autoResizeImages,

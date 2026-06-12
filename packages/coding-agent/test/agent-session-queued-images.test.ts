@@ -1,5 +1,5 @@
 import { deflateSync } from "node:zlib";
-import type { ImageContent, TextContent } from "@earendil-works/pi-ai";
+import { contentText, type ImageContent, type TextContent } from "@earendil-works/pi-ai";
 import { afterEach, describe, expect, it } from "vitest";
 import { createHarness, type Harness } from "./test-harness.ts";
 
@@ -79,7 +79,8 @@ describe("AgentSession queued message images", () => {
 			const images = content.filter((block): block is ImageContent => block.type === "image");
 			expect(images).toHaveLength(1);
 			expect(images[0].data).not.toBe(image.data);
-			expect((content[0] as TextContent).text).toContain("original 1200x9000, displayed at 267x2000");
+			// Delivery normalization preserves the input blocks and appends resize hints as text.
+			expect(contentText(content)).toContain("original 1200x9000, displayed at 267x2000");
 		}
 		const sentImages = harness.faux.contexts
 			.flatMap((context) => context.messages)
