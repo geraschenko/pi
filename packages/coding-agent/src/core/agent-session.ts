@@ -43,6 +43,7 @@ import type {
 	TextContent,
 	ToolResultMessage,
 	Usage,
+	UserMessage,
 } from "@earendil-works/pi-ai/compat";
 import {
 	clampThinkingLevel,
@@ -1144,21 +1145,21 @@ export class AgentSession {
 		if (event.type === "message_start" && event.message.role === "user") {
 			this._overflowRecoveryAttempted = false;
 			const messageText = contentText(event.message.content, "");
-			if (messageText) {
-				// Check steering queue first
-				const steeringIndex = this._steeringMessages.indexOf(messageText);
-				if (steeringIndex !== -1) {
-					this._steeringMessages.splice(steeringIndex, 1);
+			// Check steering queue first, including image-only messages with empty text.
+			const steeringIndex = this._steeringMessages.indexOf(messageText);
+			if (steeringIndex !== -1) {
+				this._steeringMessages.splice(steeringIndex, 1);
+				this._emitQueueUpdate();
+			} else {
+				const followUpIndex = this._followUpMessages.indexOf(messageText);
+				if (followUpIndex !== -1) {
+					this._followUpMessages.splice(followUpIndex, 1);
 					this._emitQueueUpdate();
-				} else {
-					// Check follow-up queue
-					const followUpIndex = this._followUpMessages.indexOf(messageText);
-					if (followUpIndex !== -1) {
-						this._followUpMessages.splice(followUpIndex, 1);
-						this._emitQueueUpdate();
-					}
 				}
 			}
+			// The loop awaits this listener and retains the message object, so events,
+			// persistence, and provider context all receive the normalized content.
+			event.message.content = await this._normalizeUserMessageImages(event.message.content);
 		}
 
 		// Emit to extensions first, then notify public listeners.
@@ -1972,14 +1973,9 @@ export class AgentSession {
 		if (trigger.messageType === "custom") {
 			messages.push(trigger.message);
 		} else {
-			// Normalize images after before_agent_start so extension-driven model selection
-			// determines the resize profile used for the request and history.
-			const normalized = await this._normalizePromptImages(trigger.images);
-			const text =
-				normalized.hints.length > 0 ? `${trigger.prompt}\n\n${normalized.hints.join("\n")}` : trigger.prompt;
 			messages.push({
 				role: "user",
-				content: [{ type: "text", text }, ...normalized.images],
+				content: [{ type: "text", text: trigger.prompt }, ...(trigger.images ?? [])],
 				timestamp: Date.now(),
 			});
 		}
@@ -2085,26 +2081,30 @@ export class AgentSession {
 		return { text, images };
 	}
 
-	private async _normalizePromptImages(
-		images: ImageContent[] | undefined,
-	): Promise<{ images: ImageContent[]; hints: string[] }> {
-		if (!images) return { images: [], hints: [] };
+	private async _normalizeUserMessageImages(content: UserMessage["content"]): Promise<UserMessage["content"]> {
+		if (typeof content === "string") return content;
 
-		const normalizedImages: ImageContent[] = [];
+		const normalizedContent: (TextContent | ImageContent)[] = [];
 		const hints: string[] = [];
-		for (const image of images) {
-			const processed = await processImage(Buffer.from(image.data, "base64"), image.mimeType, {
-				autoResizeImages: this.settingsManager.getImageAutoResize(),
-				resizeOptions: this._limitsModel()?.inputLimits?.images?.resize,
-			});
+		const options = {
+			autoResizeImages: this.settingsManager.getImageAutoResize(),
+			resizeOptions: this._limitsModel()?.inputLimits?.images?.resize,
+		};
+		for (const part of content) {
+			if (part.type !== "image") {
+				normalizedContent.push(part);
+				continue;
+			}
+			const processed = await processImage(Buffer.from(part.data, "base64"), part.mimeType, options);
 			if (!processed.ok) {
 				hints.push(processed.message);
 				continue;
 			}
-			normalizedImages.push({ type: "image", data: processed.data, mimeType: processed.mimeType });
+			normalizedContent.push({ type: "image", data: processed.data, mimeType: processed.mimeType });
 			hints.push(...processed.hints);
 		}
-		return { images: normalizedImages, hints };
+		if (hints.length > 0) normalizedContent.push({ type: "text", text: hints.join("\n") });
+		return normalizedContent;
 	}
 
 	/**

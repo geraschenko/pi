@@ -39,6 +39,14 @@ Key differences from `--mode rpc`:
 
 The command set and normal session event payloads otherwise match `--mode rpc` as closely as possible.
 
+## Image inputs
+
+`prompt`, `steer`, and `follow_up` accept an optional `images` array of `ImageContent` objects: `{"type":"image","data":"base64-encoded-data","mimeType":"image/png"}`.
+
+Images use the session's shared conversion and resize pipeline when their user message enters the conversation. Queued inputs are processed at delivery, using the then-current session image settings and resize profile, not when the command is accepted. Events and history contain the processed images and any notes.
+
+A supported client-supplied `mimeType` (png, jpeg, gif, webp) is trusted, not sniffed from the bytes. Other MIME types trigger an attempted conversion to PNG. Resizing honors the user's auto-resize setting (on by default); resized images receive a dimension note. Conversion or resize failures drop the image and append an omission note; they do not reject the command. Notes are appended as a text block and are not numbered. With auto-resize disabled, bytes labeled with a supported MIME type pass through without decoding or validation. Clients must supply the correct MIME type and valid image bytes.
+
 ## Tree navigation
 
 ### navigate_tree
