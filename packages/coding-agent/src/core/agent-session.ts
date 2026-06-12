@@ -223,6 +223,12 @@ export type AgentSessionEvent =
 	  }
 	| { type: "compaction_start"; reason: "manual" | "threshold" | "overflow" }
 	| { type: "entry_appended"; entry: SessionEntry }
+	| {
+			type: "tree_navigated";
+			oldLeafId: string | null;
+			newLeafId: string | null;
+			summaryEntry?: BranchSummaryEntry;
+	  }
 	| { type: "session_info_changed"; name: string | undefined }
 	| { type: "thinking_level_changed"; level: ThinkingLevel }
 	| {
@@ -4374,7 +4380,14 @@ export class AgentSession {
 				fromExtension: summaryText ? fromExtension : undefined,
 			});
 
-			// Emit to custom tools
+			// Synchronous emit: subscribers (e.g. the TUI re-render) run before
+			// navigateTree returns, so callers see a consistent view after awaiting.
+			this._emit({
+				type: "tree_navigated",
+				oldLeafId,
+				newLeafId: this.sessionManager.getLeafId(),
+				summaryEntry,
+			});
 
 			return { editorText, cancelled: false, summaryEntry };
 		} finally {
