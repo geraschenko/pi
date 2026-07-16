@@ -41,7 +41,7 @@ describe("AgentSession.navigateTree streaming/compacting guard", () => {
 		expect(harness.session.isStreaming).toBe(true);
 
 		await expect(harness.session.navigateTree(targetId)).rejects.toThrow(
-			"Cannot navigate the session tree while streaming or compacting",
+			"Wait for the current response to finish before navigating the session tree.",
 		);
 
 		releaseResponse();
@@ -88,7 +88,7 @@ describe("AgentSession.navigateTree streaming/compacting guard", () => {
 		expect(harness.session.isCompacting).toBe(true);
 
 		await expect(harness.session.navigateTree(targetId)).rejects.toThrow(
-			"Cannot navigate the session tree while streaming or compacting",
+			"Wait for the current compaction or tree navigation to finish before navigating the session tree.",
 		);
 
 		releaseCompaction();
