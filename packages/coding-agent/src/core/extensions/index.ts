@@ -34,6 +34,7 @@ export type {
 	AppendUsageHandler,
 	// App keybindings (for custom editors)
 	AppKeybinding,
+	AutoCompactionChangedEvent,
 	AutocompleteProviderFactory,
 	// Events - Tool (ToolCallEvent types)
 	BashToolCallEvent,
@@ -99,6 +100,7 @@ export type {
 	ExtensionWidgetOptions,
 	FindToolCallEvent,
 	FindToolResultEvent,
+	FollowUpModeChangedEvent,
 	GetActiveToolsHandler,
 	GetAllToolsHandler,
 	GetCommandsHandler,
@@ -175,6 +177,7 @@ export type {
 	SetLabelHandler,
 	SetModelHandler,
 	SetThinkingLevelHandler,
+	SteeringModeChangedEvent,
 	SystemPromptModel,
 	TerminalInputHandler,
 	ThinkingLevelSelectEvent,
